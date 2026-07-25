@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPlay Ultimate</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 15px;
+            margin: 0;
+            transition: background 0.3s, color 0.3s;
+            background-size: cover;
+            background-position: center;
+            min-height: 100vh;
+            user-select: none;
+            position: relative;
+        }
+        body.light-mode { background-color: #ffffff; color: #121212; }
+        .container { max-width: 600px; margin: 0 auto; }
+
+        .top-settings-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid #555;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: background 0.2s;
+        }
+        body.light-mode .top-settings-btn { background: rgba(0, 0, 0, 0.05); color: #121212; border-color: #ccc; }
+        .top-settings-btn:hover { background: rgba(0, 0, 0, 0.3); }
+
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .settings-content {
+            background: #1e1e1e;
+            border: 1px solid #444;
+            padding: 25px;
+            border-radius: 12px;
+            width: 80%;
+            max-width: 400px;
+            text-align: left;
+            box-shadow: 0px 5px 20px rgba(0,0,0,0.5);
+        }
+        body.light-mode .settings-content { background: #f9f9f9; border-color: #ccc; color: #121212; }
+        
+        .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; margin-top: 20px; }
+        .tab-btn { background: #333; color: white; border: 1px solid #555; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .tab-btn.active { background: #007bff; border-color: #0056b3; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .wrapper { 
+            background: #000000; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.5); 
+            width: 100%; 
+            aspect-ratio: 16 / 9; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative; 
+            transition: transform 0.3s ease; 
+        }
+        video { width: 100%; height: 100%; background: black; }
+        
+        .brightness-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: black; opacity: 0; pointer-events: none; z-index: 40; transition: opacity 0.1s ease;
+        }
+        .gesture-indicator {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75); color: white; padding: 10px 20px; border-radius: 8px;
+            font-size: 16px; font-weight: bold; z-index: 60; display: none; pointer-events: none;
+        }
+
+        .audio-container {
+            background: rgba(20, 20, 30, 0.85);
+            border: 1px solid #444;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0px 8px 25px rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+        }
+        body.light-mode .audio-container { background: rgba(240, 240, 245, 0.9); border-color: #ccc; }
+
+        .car-anim-wrapper {
+            width: 100%;
+            height: 180px;
+            margin: 0 auto 20px auto;
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0b0f19;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            border: 2px solid #333;
+        }
+
+        .highway {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #111 0%, #222 100%);
+            perspective: 300px;
+            overflow: hidden;
+        }
+
+        .road-lines {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 200%;
+            background: repeating-linear-gradient(
+                to bottom,
+                #fff,
+                #fff 20px,
+                transparent 20px,
+                transparent 40px
+            );
+            animation: moveRoad 0.8s linear infinite;
+            animation-play-state: paused;
+            opacity: 0.7;
+        }
+        .car-anim-wrapper.playing .road-lines {
+            animation-play-state: running;
+        }
+        @keyframes moveRoad {
+            0% { transform: translate(-50%, -50%) translateY(0); }
+            100% { transform: translate(-50%, -50%) translateY(40px); }
+        }
+
+        .lamborghini {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 65px;
+            z-index: 10;
+            animation: carShake 0.2s ease-in-out infinite;
+            animation-play-state: paused;
+        }
+        .car-anim-wrapper.playing .lamborghini {
+            animation-play-state: running;
+        }
+        @keyframes carShake {
+            0% { transform: translateX(-50%) translateY(0px) rotate(0deg); }
+            50% { transform: translateX(-50%) translateY(-2px) rotate(0.5deg); }
+            100% { transform: translateX(-50%) translateY(1px) rotate(-0.5deg); }
+        }
+
+        .lambo-body {
+            position: absolute;
+            bottom: 10px;
+            width: 140px;
+            height: 40px;
+            background: linear-gradient(135deg, #ff1e00, #b30000);
+            border-radius: 40px 60px 10px 10px;
+            box-shadow: inset 0 3px 5px rgba(255,255,255,0.4), 0 5px 15px rgba(255,0,0,0.5);
+        }
+        .lambo-roof {
+            position: absolute;
+            top: -15px;
+            left: 45px;
+            width: 55px;
+            height: 20px;
+            background: linear-gradient(135deg, #222, #111);
+            border-radius: 15px 25px 0 0;
+            border-top: 2px solid #555;
+        }
+        .lambo-wheel {
+            position: absolute;
+            bottom: 2px;
+            width: 26px;
+            height: 26px;
+            background: #111;
+            border-radius: 50%;
+            border: 3px dashed #777;
+            animation: spinWheel 0.3s linear infinite;
+            animation-play-state: paused;
+        }
+        .car-anim-wrapper.playing .lambo-wheel {
+            animation-play-state: running;
+        }
+        .wheel-back { left: 15px; }
+        .wheel-front { right: 18px; }
+
+        @keyframes spinWheel {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .lambo-lights {
+            position: absolute;
+            bottom: 15px;
+            right: 2px;
+            width: 8px;
+            height: 4px;
+            background: #00ffff;
+            box-shadow: 0 0 8px #00ffff, 10px 0 15px rgba(0,255,255,0.8);
+            border-radius: 50%;
+        }
+
+        .audio-info { margin-bottom: 20px; }
+        .audio-title { font-size: 18px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px; }
+        .audio-artist { font-size: 14px; color: #aaa; }
+
+        .audio-controls-top {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: #ccc;
+        }
+        .audio-controls-top span { cursor: pointer; transition: color 0.2s; }
+        .audio-controls-top span:hover { color: #fff; }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #aaa;
+        }
+        .progress-bar {
+            flex-grow: 1;
+            height: 5px;
+            background: #555;
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+            accent-color: #007bff;
+        }
+
+        .main-audio-btns {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+        }
+        .audio-btn-icon {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+        }
+        .play-pause-btn {
+            width: 65px;
+            height: 65px;
+            background: #e0e0e0;
+            color: #121212;
+            border-radius: 50%;
+            border: none;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255,255,255,0.2);
+        }
+
+        .settings-box { background: rgba(0, 0, 0, 0.4); border: 1px solid #444; padding: 15px; border-radius: 8px; text-align: left; margin-top: 20px; }
+        body.light-mode .settings-box { background: rgba(0,0,0,0.05); border-color: #ccc; }
+        .setting-item { margin-bottom: 15px; }
+        .setting-item label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .action-btn { padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; }
+        
+        .speed-select { background: #333; color: white; border: 1px solid #555; padding: 8px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        body.light-mode .speed-select { background: #e0e0e0; color: #121212; border-color: #ccc; }
+
+        .lock-overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: transparent; 
+            z-index: 50; display: none; justify-content: flex-start; align-items: flex-end; padding: 15px; pointer-events: none; 
+        }
+        .lock-overlay.active { display: flex; pointer-events: auto; }
+        .unlock-icon-btn {
+            background: rgba(0, 0, 0, 0.4); color: white; border: 1px solid rgba(255, 255, 255, 0.4);
+            width: 45px; height: 45px; border-radius: 50%; cursor: pointer; font-size: 20px;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0px 2px 8px rgba(0,0,0,0.3);
+        }
+        .ctrl-row { margin-top: 15px; display: flex; justify-content: center; gap: 10px; position: relative; z-index: 20; align-items: center; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+    <button class="top-settings-btn" id="openSettings">⚙️</button>
+
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content">
+            <h3 style="margin-top:0; display:flex; justify-content:space-between; align-items:center;">
+                ⚙️ Paramètres
+                <button id="closeSettings" style="background:none; border:none; color:inherit; font-size:20px; cursor:pointer;">✕</button>
+            </h3>
+            <div class="setting-item">
+                <label>Thème:</label>
+                <button class="action-btn" id="themeToggle">Hifindra amin'ny Mode Clair</button>
+            </div>
+            <div class="setting-item">
+                <label>Sary ambadika (Fond):</label>
+                <input type="file" id="bgInput" accept="image/*" style="width:100%;">
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>EPlay</h1>
+
+        <div class="tabs">
+            <button class="tab-btn active" id="btnTabVideo">🎬 Video</button>
+            <button class="tab-btn" id="btnTabAudio">🎵 Musique</button>
+        </div>
+
+        <div id="videoSection" class="tab-content active">
+            <div class="wrapper" id="vWrap">
+                <div class="brightness-overlay" id="brightnessOverlay"></div>
+                <div class="gesture-indicator" id="gestureIndicator">Volume: 50%</div>
+                <div class="lock-overlay" id="lockOverlay">
+                    <button class="unlock-icon-btn" id="btnUnlock">🔒</button>
+                </div>
+                <video id="myVideo" controls playsinline></video>
+            </div>
+            
+            <div class="ctrl-row">
+                <button class="action-btn" style="background-color:#d32f2f; width:auto;" id="btnLock">🔒 Lock</button>
+                <button class="action-btn" style="background-color:#333; width:auto;" id="btnRot">🔄 Rotate</button>
+                <button class="action-btn" style="background-color:#007bff; width:auto;" id="btnFull">⛶ Fullscreen</button>
+                <select id="playbackSpeed" class="speed-select">
+                    <option value="0.5">0.5x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2.0x</option>
+                </select>
+            </div>
+
+            <div class="settings-box">
+                <label style="font-weight:bold; display:block; text-align:center;">Hifidy Video ao amin'ny finday:</label>
+                <input type="file" id="videoInput" accept="video/*" style="display:block; margin:10px auto 0 auto;">
+            </div>
+        </div>
+
+        <div id="audioSection" class="tab-content">
+            <div class="audio-container">
+                <div class="car-anim-wrapper" id="carWrapper">
+                    <div class="highway">
+                        <div class="road-lines"></div>
+                    </div>
+                    <div class="lamborghini">
+                        <div class="lambo-roof"></div>
+                        <div class="lambo-body"></div>
+                        <div class="lambo-wheel wheel-back"></div>
+                        <div class="lambo-wheel wheel-front"></div>
+                        <div class="lambo-lights"></div>
+                    </div>
+                </div>
+
+                <div class="audio-info">
+                    <div class="audio-title" id="audioTitle">Safidio ny hira...</div>
+                    <div class="audio-artist" id="audioArtist">Lamborghini Speed Mode</div>
+                </div>
+
+                <div class="audio-controls-top">
+                    <span id="btnAudioShuffle">🔀</span>
+                    <span id="btnAudioRewind">⏪ 10s</span>
+                    <span id="btnAudioSpeed">1.0x</span>
+                    <span id="btnAudioForward">10s ⏩</span>
+                    <span id="btnAudioRepeat">🔁</span>
+                </div>
+
+                <div class="progress-container">
+                    <span id="currentTime">00:00</span>
+                    <input type="range" id="audioProgress" class="progress-bar" value="0" min="0" max="100">
+                    <span id="durationTime">00:00</span>
+                </div>
+
+                <div class="main-audio-btns">
+                    <button class="audio-btn-icon" id="btnAudioPrev">⏮</button>
+                    <button class="play-pause-btn" id="btnAudioPlay">▶</button>
+                    <button class="audio-btn-icon" id="btnAudioNext">⏭</button>
+                </div>
+            </div>
+
+            <div class="settings-box">
+                <label style="font-weight:bold; display:block; text-align:center;">Hifidy hira (Audio MP3):</label>
+                <input type="file" id="audioInput" accept="audio/*" style="display:block; margin:10px auto 0 auto;">
+            </div>
+        </div>
+    </div>
+    <script>
+        const btnTabVideo = document.getElementById('btnTabVideo');
+        const btnTabAudio = document.getElementById('btnTabAudio');
+        const videoSection = document.getElementById('videoSection');
+        const audioSection = document.getElementById('audioSection');
+        
+        const myVideo = document.getElementById('myVideo');
+        const videoInput = document.getElementById('videoInput');
+        const myAudio = new Audio();
+        
+        const audioInput = document.getElementById('audioInput');
+        const audioTitle = document.getElementById('audioTitle');
+        const audioArtist = document.getElementById('audioArtist');
+        const carWrapper = document.getElementById('carWrapper');
+        const btnAudioPlay = document.getElementById('btnAudioPlay');
+        const audioProgress = document.getElementById('audioProgress');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationTimeEl = document.getElementById('durationTime');
+        
+        const btnAudioRewind = document.getElementById('btnAudioRewind');
+        const btnAudioForward = document.getElementById('btnAudioForward');
+        const btnAudioSpeed = document.getElementById('btnAudioSpeed');
+        
+        const lockOverlay = document.getElementById('lockOverlay');
+        const btnLock = document.getElementById('btnLock');
+        const btnUnlock = document.getElementById('btnUnlock');
+        const btnRot = document.getElementById('btnRot');
+        const btnFull = document.getElementById('btnFull');
+        const vWrap = document.getElementById('vWrap');
+        const playbackSpeed = document.getElementById('playbackSpeed');
+        
+        const brightnessOverlay = document.getElementById('brightnessOverlay');
+        const gestureIndicator = document.getElementById('gestureIndicator');
+
+        const openSettings = document.getElementById('openSettings');
+        const closeSettings = document.getElementById('closeSettings');
+        const settingsModal = document.getElementById('settingsModal');
+        const themeToggle = document.getElementById('themeToggle');
+        const bgInput = document.getElementById('bgInput');
+
+        if (localStorage.getItem('eplay_theme') === 'light') {
+            document.body.classList.add('light-mode');
+            themeToggle.textContent = "Hifindra amin'ny Mode Sombre";
+        }
+        if (localStorage.getItem('eplay_bg')) {
+            document.body.style.backgroundImage = "url('" + localStorage.getItem('eplay_bg') + "')";
+        }
+
+        openSettings.addEventListener('click', () => settingsModal.style.display = 'flex');
+        closeSettings.addEventListener('click', () => settingsModal.style.display = 'none');
+        settingsModal.addEventListener('click', (e) => { 
+            if (e.target === settingsModal) settingsModal.style.display = 'none'; 
+        });
+
+        btnTabVideo.addEventListener('click', () => {
+            videoSection.classList.add('active');
+            audioSection.classList.remove('active');
+            btnTabVideo.classList.add('active');
+            btnTabAudio.classList.remove('active');
+            myAudio.pause();
+            carWrapper.classList.remove('playing');
+            btnAudioPlay.textContent = "▶";
+        });
+
+        btnTabAudio.addEventListener('click', () => {
+            audioSection.classList.add('active');
+            videoSection.classList.remove('active');
+            btnTabAudio.classList.add('active');
+            btnTabVideo.classList.remove('active');
+            myVideo.pause();
+        });
+
+        videoInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                myVideo.src = URL.createObjectURL(files[0]);
+                myVideo.load();
+                myVideo.play().catch(err => console.log(err));
+            }
+        });
+
+        audioInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                const fileName = files[0].name.replace(/\.[^/.]+$/, "");
+                audioTitle.textContent = fileName;
+                audioArtist.textContent = "EPlay Speed Mode";
+                myAudio.src = URL.createObjectURL(files[0]);
+                myAudio.load();
+                myAudio.play().catch(err => console.log(err));
+                carWrapper.classList.add('playing');
+                btnAudioPlay.textContent = "❚❚";
+            }
+        });
+
+        btnAudioPlay.addEventListener('click', () => {
+            if (!myAudio.src) return;
+            if (myAudio.paused) {
+                myAudio.play();
+                carWrapper.classList.add('playing');
+                btnAudioPlay.textContent = "❚❚";
+            } else {
+                myAudio.pause();
+                carWrapper.classList.remove('playing');
+                btnAudioPlay.textContent = "▶";
+            }
+        });
+
+        myAudio.addEventListener('timeupdate', () => {
+            if (myAudio.duration) {
+                const progressPercent = (myAudio.currentTime / myAudio.duration) * 100;
+                audioProgress.value = progressPercent;
+                
+                let cM = Math.floor(myAudio.currentTime / 60);
+                let cS = Math.floor(myAudio.currentTime % 60);
+                currentTimeEl.textContent = `${cM}:${cS < 10 ? '0' : ''}${cS}`;
+
+                let dM = Math.floor(myAudio.duration / 60);
+                let dS = Math.floor(myAudio.duration % 60);
+                durationTimeEl.textContent = `${dM}:${dS < 10 ? '0' : ''}${dS}`;
+            }
+        });
+
+        audioProgress.addEventListener('input', () => {
+            if (myAudio.duration) {
+                myAudio.currentTime = (audioProgress.value / 100) * myAudio.duration;
+            }
+        });
+
+        btnAudioRewind.addEventListener('click', () => { myAudio.currentTime -= 10; });
+        btnAudioForward.addEventListener('click', () => { myAudio.currentTime += 10; });
+
+        let audioSpeeds = [1, 1.25, 1.5, 2, 0.5];
+        let speedIdx = 0;
+        btnAudioSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % audioSpeeds.length;
+            myAudio.playbackRate = audioSpeeds[speedIdx];
+            btnAudioSpeed.textContent = audioSpeeds[speedIdx] + "x";
+        });
+
+        playbackSpeed.addEventListener('change', () => {
+            myVideo.playbackRate = parseFloat(playbackSpeed.value);
+        });
+
+        btnFull.addEventListener('click', () => {
+            if (myVideo.requestFullscreen) {
+                myVideo.requestFullscreen();
+            } else if (myVideo.webkitRequestFullscreen) {
+                myVideo.webkitRequestFullscreen();
+            } else if (myVideo.webkitEnterFullscreen) {
+                myVideo.webkitEnterFullscreen();
+            }
+        });
+
+        let startY = 0, startX = 0, isSwiping = false, swipeSide = '';
+        let currentVolume = 1, currentBrightness = 0;
+
+        vWrap.addEventListener('touchstart', (e) => {
+            if (lockOverlay.classList.contains('active')) return;
+            startY = e.touches[0].clientY;
+            startX = e.touches[0].clientX;
+            const rect = vWrap.getBoundingClientRect();
+            swipeSide = (startX - rect.left > rect.width / 2) ? 'right' : 'left';
+            isSwiping = true;
+        });
+
+        vWrap.addEventListener('touchmove', (e) => {
+            if (!isSwiping || lockOverlay.classList.contains('active')) return;
+            let currentY = e.touches[0].clientY;
+            let diffY = startY - currentY;
+
+            if (Math.abs(diffY) > 15) {
+                if (swipeSide === 'right') {
+                    currentBrightness = diffY > 0 ? Math.max(0, currentBrightness - 0.04) : Math.min(0.75, currentBrightness + 0.04);
+                    brightnessOverlay.style.opacity = currentBrightness;
+                    gestureIndicator.textContent = "Luminosité: " + Math.round((1 - (currentBrightness / 0.75)) * 100) + "%";
+                } else {
+                    currentVolume = diffY > 0 ? Math.min(1, currentVolume + 0.05) : Math.max(0, currentVolume - 0.05);
+                    myVideo.volume = currentVolume;
+                    gestureIndicator.textContent = "Volume: " + Math.round(currentVolume * 100) + "%";
+                }
+                gestureIndicator.style.display = 'block';
+                startY = currentY;
+            }
+        });
+
+        vWrap.addEventListener('touchend', () => {
+            isSwiping = false;
+            setTimeout(() => { gestureIndicator.style.display = 'none'; }, 600);
+        });
+
+        btnLock.addEventListener('click', () => { lockOverlay.classList.add('active'); myVideo.controls = false; });
+        btnUnlock.addEventListener('click', () => { lockOverlay.classList.remove('active'); myVideo.controls = true; });
+
+        let isRot = false;
+        btnRot.addEventListener('click', () => {
+            isRot = !isRot;
+            vWrap.style.transform = isRot ? "rotate(90deg)" : "rotate(0deg)";
+            vWrap.style.margin = isRot ? "40px auto" : "0 auto";
+        });
+
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            themeToggle.textContent = isLight ? "Hifindra amin'ny Mode Sombre" : "Hifindra amin'ny Mode Clair";
+            localStorage.setItem('eplay_theme', isLight ? 'light' : 'dark');
+        });
+
+        bgInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    document.body.style.backgroundImage = "url('" + evt.target.result + "')";
+                    localStorage.setItem('eplay_bg', evt.target.result);
+                };
+                reader.readAsDataURL(files[0]);
+            }
+        });
+    </script>
+</body>
+</html>
